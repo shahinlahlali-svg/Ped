@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpinAvis</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Plus Jakarta Sans',system-ui,sans-serif;background:#0a0a14;color:#f0f0f0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 16px 40px;}
+.card{width:100%;max-width:440px;background:#111120;border-radius:20px;overflow:hidden;border:1px solid #1e1e35;margin-bottom:16px;}
+.top-bar{height:4px;}
+.header{padding:20px;display:flex;align-items:center;gap:12px;}
+.logo{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;color:#fff;flex-shrink:0;overflow:hidden;}
+.logo img{width:100%;height:100%;object-fit:cover;}
+.biz-name{font-size:18px;font-weight:900;}
+.biz-sub{font-size:11px;color:#8a8a9a;margin-top:2px;}
+.stars{color:#d4a017;font-size:13px;letter-spacing:1px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 24px;border-radius:12px;font-size:15px;font-weight:700;border:none;cursor:pointer;width:100%;transition:all .15s;text-decoration:none;}
+.btn-primary{color:#000;}
+.btn-primary:hover{filter:brightness(1.1);}
+.btn-ghost{background:rgba(255,255,255,0.06);color:#fff;border:1px solid rgba(255,255,255,0.1);}
+.btn-ghost:hover{background:rgba(255,255,255,0.1);}
+section{width:100%;max-width:440px;padding:0 0 16px;}
+
+/* SCREEN STATES */
+.screen{display:none;}
+.screen.active{display:block;}
+
+/* PROMO */
+.promo-box{margin:0 20px 20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:14px;font-size:13px;color:#ccc;line-height:1.6;}
+
+/* STEPS */
+.steps{padding:0 20px 20px;display:flex;flex-direction:column;gap:12px;}
+.step{display:flex;align-items:flex-start;gap:12px;}
+.step-num{width:32px;height:32px;min-width:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;flex-shrink:0;}
+.step-body{padding-top:5px;}
+.step-title{font-size:14px;font-weight:700;}
+.step-desc{font-size:12px;color:#8a8a9a;margin-top:2px;line-height:1.5;}
+
+/* CTA */
+.cta{padding:0 20px 24px;}
+
+/* SPIN SCREEN */
+.spin-title{text-align:center;font-size:22px;font-weight:900;margin-bottom:6px;}
+.spin-sub{text-align:center;font-size:13px;color:#8a8a9a;margin-bottom:20px;}
+.wheel-wrap{display:flex;justify-content:center;margin-bottom:20px;position:relative;}
+.wheel-wrap svg{transition:transform 0s;}
+.pointer-arrow{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;z-index:10;}
+#spin-btn{font-size:16px;font-weight:900;padding:16px;border-radius:14px;}
+
+/* WIN SCREEN */
+.win-card{background:#111120;border-radius:20px;padding:32px 24px;text-align:center;border:2px solid;}
+.win-emoji{font-size:64px;margin-bottom:16px;}
+.win-title{font-size:28px;font-weight:900;margin-bottom:8px;}
+.win-prize{font-size:22px;font-weight:700;margin-bottom:16px;padding:12px 20px;border-radius:12px;display:inline-block;}
+.win-desc{font-size:13px;color:#8a8a9a;line-height:1.6;margin-bottom:24px;}
+.confetti-container{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden;}
+.confetti-piece{position:absolute;width:10px;height:10px;opacity:0;animation:fall linear forwards;}
+@keyframes fall{0%{opacity:1;transform:translateY(-20px) rotate(0deg);}100%{opacity:0;transform:translateY(110vh) rotate(720deg);}}
+
+/* ALREADY PLAYED */
+.already-card{background:#111120;border-radius:20px;padding:32px 24px;text-align:center;border:1px solid #1e1e35;}
+
+/* NOT FOUND */
+.notfound{text-align:center;padding:60px 24px;}
+.notfound-icon{font-size:48px;margin-bottom:16px;}
+
+/* BRANDING */
+.branding{text-align:center;padding:8px;font-size:11px;color:#3a3a5a;}
+.branding span{color:#d4a017;font-weight:700;}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="screen active" id="screen-loading" style="padding:60px;text-align:center;color:#555;">
+  Chargement...
+</div>
+
+<!-- NOT FOUND -->
+<div class="screen" id="screen-notfound">
+  <div class="notfound">
+    <div class="notfound-icon">🔍</div>
+    <h2 style="font-size:20px;font-weight:700;margin-bottom:8px;">Commerce introuvable</h2>
+    <p style="font-size:13px;color:#8a8a9a;line-height:1.6;">Ce QR code ne correspond a aucun commerce. Demandez au commercant de verifier le lien.</p>
+  </div>
+</div>
+
+<!-- MAIN : etapes + CTA -->
+<div class="screen" id="screen-main" style="width:100%;max-width:440px;">
+  <div class="card" id="main-card">
+    <div class="top-bar" id="main-top-bar"></div>
+    <div class="header">
+      <div class="logo" id="main-logo"></div>
+      <div>
+        <div class="biz-name" id="main-name"></div>
+        <div class="biz-sub" id="main-sub"></div>
+        <div class="stars">&#9733;&#9733;&#9733;&#9733;&#9733;</div>
+      </div>
+    </div>
+    <div class="promo-box" id="main-promo" style="display:none;"></div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num" id="step1-num" style="background:#d4a017;">1</div>
+        <div class="step-body">
+          <div class="step-title">Laissez votre avis Google</div>
+          <div class="step-desc">Cliquez ci-dessous et donnez-nous 5 etoiles — ca prend 2 minutes !</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num" style="background:#e74c3c;">2</div>
+        <div class="step-body">
+          <div class="step-title">Revenez ici</div>
+          <div class="step-desc">Une fois votre avis poste, revenez sur cette page et montrez-le au comptoir.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num" style="background:#2ecc71;">3</div>
+        <div class="step-body">
+          <div class="step-title">Tournez la roulette !</div>
+          <div class="step-desc">Gagnez un des lots offerts par <span id="step3-name"></span>.</div>
+        </div>
+      </div>
+    </div>
+    <div class="cta">
+      <a class="btn btn-primary" id="google-btn" href="#" target="_blank" onclick="handleGoogleClick()">
+        &#9733; Laisser mon avis Google
+      </a>
+      <div style="margin-top:10px;">
+        <button class="btn btn-ghost" id="spin-access-btn" onclick="showSpin()" style="display:none;">
+          J&apos;ai laisse mon avis — Tourner la roulette !
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SPIN SCREEN -->
+<div class="screen" id="screen-spin" style="width:100%;max-width:440px;">
+  <div style="padding:8px 0 20px;">
+    <div class="spin-title">Tournez la roulette !</div>
+    <div class="spin-sub" id="spin-sub-text">Un seul essai — bonne chance !</div>
+  </div>
+  <div class="wheel-wrap">
+    <div class="pointer-arrow" id="pointer-arrow"></div>
+    <svg id="wheel-svg" width="300" height="300" viewBox="0 0 320 320"></svg>
+  </div>
+  <div style="padding:0 0 16px;">
+    <button class="btn btn-primary" id="spin-btn" onclick="doSpin()">
+      TOURNER !
+    </button>
+  </div>
+</div>
+
+<!-- WIN SCREEN -->
+<div class="screen" id="screen-win" style="width:100%;max-width:440px;">
+  <div class="win-card" id="win-card">
+    <div class="win-emoji" id="win-emoji"></div>
+    <div class="win-title">Felicitations !</div>
+    <div class="win-prize" id="win-prize-label"></div>
+    <div class="win-desc" id="win-desc"></div>
+    <div id="win-back-btn"></div>
+  </div>
+</div>
+
+<!-- ALREADY PLAYED -->
+<div class="screen" id="screen-already" style="width:100%;max-width:440px;">
+  <div class="already-card">
+    <div style="font-size:48px;margin-bottom:16px;">⏰</div>
+    <h2 style="font-size:20px;font-weight:900;margin-bottom:8px;">Vous avez deja joue !</h2>
+    <p style="font-size:13px;color:#8a8a9a;line-height:1.6;margin-bottom:16px;">Vous pouvez jouer une nouvelle fois apres 24 heures. Revenez demain !</p>
+    <div id="already-prize" style="padding:12px;border-radius:12px;margin-bottom:16px;font-size:14px;font-weight:700;"></div>
+    <p style="font-size:12px;color:#555;">Merci pour votre fidelite.</p>
+  </div>
+</div>
+
+<div class="branding">Propulse par <span>SpinAvis</span></div>
+<div class="confetti-container" id="confetti"></div>
+
+<script>
+const STORE_KEY = 'spinavis_businesses'
+const SPINS_KEY = 'spinavis_spins'
+let BIZ = null
+let spinDone = false
+
+// ── UTILS ──────────────────────────────────────────────────────────────────
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active')}
+function getSlugFromURL(){return new URLSearchParams(location.search).get('slug')||''}
+function getAll(){try{return JSON.parse(localStorage.getItem(STORE_KEY)||'[]')}catch{return[]}}
+function getBySlug(slug){return getAll().find(b=>b.slug===slug)||null}
+
+function hasPlayedToday(slug){
+  try{
+    const spins = JSON.parse(localStorage.getItem(SPINS_KEY)||'{}')
+    const entry = spins[slug]
+    if(!entry) return {played:false,prize:null}
+    const today = new Date().toDateString()
+    if(entry.date!==today) return {played:false,prize:null}
+    return {played:true,prize:entry.prize}
+  }catch{return{played:false,prize:null}}
+}
+
+function markPlayed(slug,prize){
+  const spins = JSON.parse(localStorage.getItem(SPINS_KEY)||'{}')
+  spins[slug] = {date:new Date().toDateString(),prize}
+  localStorage.setItem(SPINS_KEY,JSON.stringify(spins))
+}
+
+function incrementReviews(slug){
+  const all = getAll()
+  const i = all.findIndex(b=>b.slug===slug)
+  if(i>=0){all[i].reviewCount=(all[i].reviewCount||0)+1;localStorage.setItem(STORE_KEY,JSON.stringify(all))}
+}
+
+// ── INIT ───────────────────────────────────────────────────────────────────
+function init(){
+  const slug = getSlugFromURL()
+  if(!slug){show('screen-notfound');return}
+  BIZ = getBySlug(slug)
+  if(!BIZ){show('screen-notfound');return}
+
+  const primary = BIZ.primaryColor||'#d4a017'
+
+  // Main card
+  document.getElementById('main-top-bar').style.background = `linear-gradient(90deg,transparent,${primary},transparent)`
+  const logoEl = document.getElementById('main-logo')
+  logoEl.style.background = primary
+  if(BIZ.logoUrl) logoEl.innerHTML = `<img src="${BIZ.logoUrl}" alt="">`
+  else logoEl.textContent = (BIZ.name[0]||'S').toUpperCase()
+  document.getElementById('main-name').textContent = BIZ.name
+  document.getElementById('main-sub').textContent = BIZ.slogan||BIZ.category||''
+  document.getElementById('step1-num').style.background = primary
+  document.getElementById('step3-name').textContent = BIZ.name
+  document.getElementById('google-btn').style.background = primary
+
+  if(BIZ.googleReviewLink) document.getElementById('google-btn').href = BIZ.googleReviewLink
+
+  if(BIZ.promoText){
+    const p = document.getElementById('main-promo')
+    p.style.display='block'
+    p.textContent=BIZ.promoText
+  }
+
+  // Pointer color
+  document.getElementById('pointer-arrow').style.borderTopColor = primary
+
+  // Check already played
+  const {played,prize} = hasPlayedToday(slug)
+  if(played){
+    const ap = document.getElementById('already-prize')
+    if(prize){ap.style.background=prize.color+'22';ap.style.color=prize.color;ap.textContent=`Votre lot : ${prize.emoji||''} ${prize.label}`}
+    show('screen-already')
+    return
+  }
+
+  // Build wheel
+  buildWheel(BIZ.prizes,primary)
+
+  // Check if already clicked google (session)
+  if(sessionStorage.getItem('google_clicked_'+slug)){
+    document.getElementById('spin-access-btn').style.display='block'
+  }
+
+  show('screen-main')
+}
+
+function handleGoogleClick(){
+  if(!BIZ) return
+  sessionStorage.setItem('google_clicked_'+BIZ.slug,'1')
+  incrementReviews(BIZ.slug)
+  setTimeout(()=>{document.getElementById('spin-access-btn').style.display='block'},2000)
+}
+
+function showSpin(){
+  show('screen-spin')
+  document.getElementById('spin-sub-text').textContent = `Un seul essai par jour — bonne chance chez ${BIZ.name} !`
+}
+
+// ── WHEEL ──────────────────────────────────────────────────────────────────
+function buildWheel(prizes,primary){
+  if(!prizes||!prizes.length) return
+  const svg = document.getElementById('wheel-svg')
+  const n=prizes.length, arc=(2*Math.PI)/n
+  const SZ=320,cx=160,cy=160,r=144,rLbl=r*0.66,hubR=22
+  const xy=(a,rad)=>({x:cx+rad*Math.cos(a),y:cy+rad*Math.sin(a)})
+
+  let html = `<defs><radialGradient id="hg2" cx="38%" cy="35%"><stop offset="0%" stop-color="#f8e070"/><stop offset="100%" stop-color="${primary}"/></radialGradient></defs>`
+  prizes.forEach((p,i)=>{
+    const a0=-Math.PI/2+i*arc,a1=a0+arc
+    const s=xy(a0,r),e=xy(a1,r),lg=arc>Math.PI?1:0
+    const mid=a0+arc/2,lp=xy(mid,rLbl)
+    const deg=(mid*180)/Math.PI+90
+    const maxL=n<=6?11:8
+    const lbl=p.label.length>maxL?p.label.slice(0,maxL-1)+'...':p.label
+    const eFS=n<=6?16:13,tFS=n<=6?10:8
+    html+=`<path d="M${cx} ${cy} L${s.x.toFixed(1)} ${s.y.toFixed(1)} A${r} ${r} 0 ${lg} 1 ${e.x.toFixed(1)} ${e.y.toFixed(1)} Z" fill="${p.color}"/>`
+    html+=`<line x1="${cx}" y1="${cy}" x2="${s.x.toFixed(1)}" y2="${s.y.toFixed(1)}" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>`
+    html+=`<g transform="translate(${lp.x.toFixed(1)},${lp.y.toFixed(1)}) rotate(${deg.toFixed(1)})">`
+    html+=`<text x="0" y="${-(tFS+2)}" text-anchor="middle" font-size="${eFS}" font-family="sans-serif">${p.emoji||'🎁'}</text>`
+    html+=`<text x="0" y="${tFS}" text-anchor="middle" dominant-baseline="middle" font-size="${tFS}" font-weight="700" fill="rgba(255,255,255,0.95)" font-family="system-ui">${lbl}</text>`
+    html+=`</g>`
+  })
+  html+=`<circle cx="${cx}" cy="${cy}" r="${r+10}" fill="none" stroke="${primary}" stroke-width="3" opacity="0.5"/>`
+  html+=`<circle cx="${cx}" cy="${cy}" r="${hubR+4}" fill="rgba(0,0,0,0.3)"/>`
+  html+=`<circle cx="${cx}" cy="${cy}" r="${hubR}" fill="url(#hg2)"/>`
+  html+=`<circle cx="${cx}" cy="${cy}" r="${hubR}" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="2"/>`
+  html+=`<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="middle" font-size="10" font-weight="800" fill="#1a0e00" font-family="system-ui">SPIN</text>`
+  svg.innerHTML = html
+}
+
+// ── SPIN ANIMATION ─────────────────────────────────────────────────────────
+let currentRotation = 0
+function doSpin(){
+  if(spinDone) return
+  const btn = document.getElementById('spin-btn')
+  btn.disabled = true
+  btn.textContent = 'En cours...'
+  spinDone = true
+
+  const prizes = BIZ.prizes
+  const n = prizes.length
+  const arcDeg = 360/n
+
+  // Pick random winner
+  const winIdx = Math.floor(Math.random()*n)
+  const winner = prizes[winIdx]
+
+  // Angle to land on winner (pointer is at top = -90 degrees)
+  const targetAngle = 360*5 + (360 - (winIdx*arcDeg + arcDeg/2))
+  const totalRotation = currentRotation + targetAngle
+  currentRotation = totalRotation % 360
+
+  const svg = document.getElementById('wheel-svg')
+  svg.style.transition = 'transform 4s cubic-bezier(0.17,0.67,0.12,0.99)'
+  svg.style.transform = `rotate(${totalRotation}deg)`
+
+  setTimeout(()=>{
+    markPlayed(BIZ.slug, winner)
+    showWin(winner)
+    launchConfetti(winner.color)
+  }, 4200)
+}
+
+// ── WIN ────────────────────────────────────────────────────────────────────
+function showWin(prize){
+  const primary = BIZ.primaryColor||'#d4a017'
+  document.getElementById('win-emoji').textContent = prize.emoji||'🎁'
+  document.getElementById('win-prize-label').textContent = prize.label
+  document.getElementById('win-prize-label').style.background = prize.color+'22'
+  document.getElementById('win-prize-label').style.color = prize.color
+  document.getElementById('win-card').style.borderColor = prize.color
+  document.getElementById('win-desc').textContent = `Montrez cet ecran au comptoir de ${BIZ.name} pour recuperer votre lot !`
+  document.getElementById('win-back-btn').innerHTML = `<a href="${BIZ.googleReviewLink||'#'}" class="btn btn-primary" target="_blank" style="background:${primary};color:#000;margin-top:8px;">Laisser un autre avis</a>`
+  show('screen-win')
+}
+
+// ── CONFETTI ───────────────────────────────────────────────────────────────
+function launchConfetti(color){
+  const container = document.getElementById('confetti')
+  const colors = [color,'#f0c040','#fff','#e74c3c','#2ecc71','#3498db']
+  container.innerHTML = ''
+  for(let i=0;i<80;i++){
+    const el = document.createElement('div')
+    el.className = 'confetti-piece'
+    el.style.cssText = `
+      left:${Math.random()*100}%;
+      top:-10px;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      border-radius:${Math.random()>0.5?'50%':'2px'};
+      width:${6+Math.random()*8}px;
+      height:${6+Math.random()*8}px;
+      animation-duration:${1.5+Math.random()*2}s;
+      animation-delay:${Math.random()*0.8}s;
+    `
+    container.appendChild(el)
+  }
+  setTimeout(()=>{container.innerHTML=''},4000)
+}
+
+// ── START ──────────────────────────────────────────────────────────────────
+init()
+</script>
+</body>
+</html>
